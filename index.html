@@ -77,6 +77,37 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .at{flex:1;min-width:0;display:grid;line-height:1.4}
 .at b{font-size:17px}
 .at span{font-size:15px;color:var(--soft)}
+.at .em{font-size:15px;color:var(--ink);word-break:break-all}
+.abtn{flex:none;border:0;border-radius:14px;padding:10px 14px;font-size:15px;font-weight:700;background:var(--chip);color:var(--ink)}
+.abtn.go{background:var(--c4);color:#fff}
+body.gated{overflow:hidden}
+.gate{position:fixed;inset:0;z-index:50;overflow-y:auto;background:var(--bg);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:calc(24px + env(safe-area-inset-top,0px)) calc(24px + env(safe-area-inset-bottom,0px))}
+.gate-in{max-width:440px;margin:0 auto;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:28px 22px;display:grid;gap:14px}
+.g-logo{width:72px;height:72px;border-radius:22px;display:grid;place-items:center;font-size:38px;color:#fff;background:var(--c4)}
+.g-title{margin:0;font-size:32px;line-height:1.15;font-weight:800}
+.g-sub{margin:0;font-size:18px;color:var(--soft)}
+.g-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--chip);border-radius:16px;padding:5px}
+.g-tabs button{border:0;border-radius:12px;padding:12px 8px;font-size:17px;font-weight:700;background:transparent;color:var(--soft)}
+.g-tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.g-form{display:grid;gap:8px}
+.g-form label{font-size:17px;font-weight:700;margin-top:6px}
+.g-form input{width:100%;min-width:0;font-family:var(--f);font-size:19px;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.g-form input:focus{outline:none;border-color:var(--c4)}
+.g-pass{display:flex;gap:8px}
+.g-pass input{flex:1}
+.g-pass button{flex:none;border:0;border-radius:16px;padding:0 16px;font-size:16px;font-weight:700;background:var(--chip);color:var(--ink)}
+.g-hint{margin:0;font-size:15px;color:var(--soft)}
+.gmsg{margin:4px 0 0;font-size:17px;font-weight:500;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card));border-radius:14px;padding:10px 14px}
+.gmsg.ok{color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--card))}
+.g-go{--c:var(--c4);width:100%;margin-top:8px}
+.g-go[disabled]{opacity:.6}
+.g-link{border:0;background:none;color:var(--c4);font-size:17px;font-weight:700;padding:6px;justify-self:center}
+.g-or{display:flex;align-items:center;gap:12px;color:var(--soft);font-size:15px}
+.g-or::before,.g-or::after{content:"";flex:1;height:2px;background:var(--line)}
+.g-guest{width:100%;justify-content:center}
+.g-note{margin:0;font-size:15px;color:var(--soft);text-align:center}
 .favtile{margin-top:16px;width:100%;border:0;border-radius:24px;padding:16px 18px;display:flex;align-items:center;gap:14px;text-align:left;
   background:var(--xp);color:#2B1A00;box-shadow:var(--shadow)}
 .favtile.empty{background:var(--card);color:var(--soft);cursor:default;box-shadow:none;border:2px dashed var(--line)}
@@ -233,6 +264,30 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <canvas id="fx"></canvas>
 <div class="wrap" id="app"></div>
 <p class="unoff">Questline is an unofficial learning game. It is not made by or linked to Anthropic.</p>
+<div class="gate" id="gate" hidden>
+ <div class="gate-in">
+  <div class="g-logo" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></div>
+  <h1 class="g-title">Questline</h1>
+  <p class="g-sub">Learn AI tools, websites and GitHub, one card at a time.</p>
+  <div class="g-tabs" role="tablist">
+   <button id="gTabCreate" type="button" role="tab" aria-selected="true" data-gmode="create">Create account</button>
+   <button id="gTabSign" type="button" role="tab" aria-selected="false" data-gmode="sign">Sign in</button>
+  </div>
+  <form id="gForm" class="g-form" novalidate>
+   <label for="gEmail">Email</label>
+   <input id="gEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com">
+   <label for="gPass">Password</label>
+   <div class="g-pass"><input id="gPass" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button type="button" id="gShow" aria-pressed="false">Show</button></div>
+   <p class="g-hint" id="gHint">Use 8 or more characters. Don't reuse a password from another site.</p>
+   <p class="gmsg" id="gMsg" role="alert" hidden></p>
+   <button class="btn go g-go" id="gGo" type="submit">Create my account</button>
+   <button class="g-link" id="gForgot" type="button" hidden>Forgot password?</button>
+  </form>
+  <div class="g-or"><span>or</span></div>
+  <button class="btn g-guest" id="gGuest" type="button">Play as a guest</button>
+  <p class="g-note">Guests' progress saves on this device only. Your account is private: only you can see your progress and chats.</p>
+ </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <button class="fab" id="fab" type="button" hidden aria-label="Ask a question about this card"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg> Ask</button>
 <div class="dlg" id="tts" hidden><div class="dlg-in" role="dialog" aria-labelledby="ttsT">
@@ -543,17 +598,17 @@ function testVoice(x){stopSpeak();try{const u=new SpeechSynthesisUtterance("Hi! 
 function ttsHelp(){$("tts").hidden=false;$("ttsOk").focus()}
 
 /* HOME */
-/* ACCOUNT SYNC: progress, favourites, settings and chat saved privately under the viewer's own
-   Claude account (data/users/<id>/...). Local storage stays as an offline copy. */
-const ACC={state:"loading",name:"",db:null,uid:null,saving:false,err:""};
+/* ACCOUNTS (Firebase): email + password sign-in. Each player's save lives at players/<uid>,
+   and the Firestore rules let only that signed-in player read or write it.
+   Guests play with progress saved on this device only. */
+const ACC={state:"loading",email:"",uid:null,saving:false};
 let PEND={p:false,c:false},SYNC_T=null,WRITING=false;
 function acctHTML(){
-  const n=ACC.name?esc(ACC.name.split(" ")[0]):"";
-  if(ACC.state==="loading")return `<span class="ai">${ic("cloud")}</span><span class="at"><b>Connecting to your account…</b></span>`;
-  if(ACC.state==="on")return `<span class="ai on">${ic("cloud")}</span><span class="at"><b>${n?`Signed in as ${n}`:"Signed in"}</b><span id="acctSt">${ACC.saving?"Saving…":"✓ Progress, favourites and chats saved to your account"}</span></span>`;
-  if(ACC.state==="ro")return `<span class="ai off">${ic("cloud")}</span><span class="at"><b>Saved on this device only</b><span>Your account can view this page but not save to it.</span></span>`;
-  if(ACC.state==="err")return `<span class="ai off">${ic("cloud")}</span><span class="at"><b>Couldn't reach your account</b><span>Saved on this device for now. It will try again next time.</span></span>`;
-  return `<span class="ai off">${ic("cloud")}</span><span class="at"><b>Saved on this device</b><span>Sign-in to save on every device is coming soon.</span></span>`;
+  if(ACC.state==="loading")return `<span class="ai">${ic("cloud")}</span><span class="at"><b>Connecting…</b></span>`;
+  if(ACC.state==="on")return `<span class="ai on">${ic("cloud")}</span><span class="at"><b>Signed in</b><span class="em">${esc(ACC.email)}</span><span id="acctSt">${ACC.saving?"Saving…":"✓ Progress saved to your account"}</span></span><button class="abtn" type="button" data-signout>Sign out</button>`;
+  if(ACC.state==="err")return `<span class="ai off">${ic("cloud")}</span><span class="at"><b>Couldn't reach your account</b><span>Saved on this device for now. Check your internet.</span></span>`;
+  if(ACC.state==="nofb")return `<span class="ai off">${ic("cloud")}</span><span class="at"><b>Saved on this device</b><span>Sign-in couldn't load. Try reloading the page.</span></span>`;
+  return `<span class="ai off">${ic("cloud")}</span><span class="at"><b>Playing as a guest</b><span>Progress saves on this device only.</span></span><button class="abtn go" type="button" data-signin>Sign in</button>`;
 }
 function drawAcct(){const a=document.getElementById("acct");if(a)a.innerHTML=acctHTML()}
 function cloudSoon(k){
@@ -562,32 +617,30 @@ function cloudSoon(k){
   ACC.saving=true;const st=document.getElementById("acctSt");if(st)st.textContent="Saving…";
   clearTimeout(SYNC_T);SYNC_T=setTimeout(flushCloud,1200);
 }
-const progBody=()=>({S,FAV,TESTME,VPREF,t:Date.now()});
 function mergeS(a,b){const o=JSON.parse(JSON.stringify(a||{}));
   Object.entries(b||{}).forEach(([k,v])=>{
     if(!v||typeof v!=="object"){if(v!==undefined&&o[k]===undefined)o[k]=v;return}
     const t=o[k]||(o[k]={});["read","quest","quiz"].forEach(f=>{if(v[f])t[f]=true});
     if(Array.isArray(v.qs)){t.qs=t.qs||[];v.qs.forEach((x,i)=>{if(x)t.qs[i]=true})}});
   return o}
+const clean=o=>JSON.parse(JSON.stringify(o)); // strips anything Firestore can't store
 async function flushCloud(){
   if(ACC.state!=="on")return;
   if(WRITING){clearTimeout(SYNC_T);SYNC_T=setTimeout(flushCloud,800);return}
-  WRITING=true;const base="data/users/"+ACC.uid+"/";
+  WRITING=true;const uid=ACC.uid;
   try{
-    if(PEND.p){PEND.p=false;
-      // keep progress from other devices: earned XP is never lost
-      try{const cur=await ACC.db.doc(base+"progress").get();if(cur.exists){const d=cur.data()||{};S=mergeS(S,d.S);try{localStorage.setItem("cq2",JSON.stringify(S))}catch(e){}}}catch(e){}
-      await ACC.db.doc(base+"progress").set(JSON.parse(JSON.stringify(progBody())));}
-    if(PEND.c&&!busy){PEND.c=false;
-      await ACC.db.doc(base+"chat").set({CHAT:CHAT.filter(m=>!m.live).slice(-80),t:Date.now()});}
+    const ref=FB.doc(FB.db,"players",uid);
+    const body={FAV,TESTME,VPREF,t:Date.now()};
+    if(PEND.p){ // never lose XP earned on another device
+      try{const cur=await FB.getDoc(ref);if(cur.exists()){S=mergeS(S,(cur.data()||{}).S);try{localStorage.setItem("cq2",JSON.stringify(S))}catch(e){}}}catch(e){}
+    }
+    body.S=S;
+    if(PEND.c&&!busy){body.CHAT=CHAT.filter(m=>!m.live).slice(-80);body.chatT=Date.now()}
+    PEND.p=false;if(body.CHAT)PEND.c=false;
+    if(ACC.uid===uid)await FB.setDoc(ref,clean(body),{merge:true});
     ACC.saving=PEND.p||PEND.c;
-  }catch(e){
-    const code=e&&e.code;
-    if(code==="invalid_argument"&&!ACC.wrote){ACC.state="ro"}
-    else if(code==="revoked"||code==="not_granted"){ACC.state="off"}
-    else{PEND.p=PEND.p||true;ACC.saving=false;ACC.err=code||"x";setTimeout(()=>cloudSoon(),5000)}
-  }
-  ACC.wrote=ACC.wrote||ACC.state==="on";WRITING=false;drawAcct();
+  }catch(e){PEND.p=true;ACC.saving=false;setTimeout(()=>cloudSoon(),5000)}
+  WRITING=false;drawAcct();
   if(PEND.p||PEND.c)cloudSoon();
 }
 function rerender(){
@@ -596,39 +649,95 @@ function rerender(){
   else if(app.querySelector(".segs"))render();
   if(!$("sheet").hidden)drawChat();
 }
-async function initAccount(){
-  let db=null,user=null,uid=null;
-  try{[db,user]=await Promise.all([window.claude?.use?.("db"),window.claude?.use?.("user")])}catch(e){}
-  if(db&&user){try{uid=await user.id()}catch(e){}}
-  if(!db||!uid){ACC.state="off";drawAcct();return}
-  ACC.db=db;ACC.uid=uid;
-  try{const me=await user.me();ACC.name=(me&&me.name)||""}catch(e){}
-  const base="data/users/"+uid+"/";
+function storeLocal(){try{localStorage.setItem("cq2",JSON.stringify(S));localStorage.setItem("cq2-favs",JSON.stringify(FAV));localStorage.setItem("cq2-testme",TESTME?"1":"0");localStorage.setItem("cq2-voice",JSON.stringify(VPREF));localStorage.setItem("cq2-chat",JSON.stringify(CHAT))}catch(e){}}
+async function loadCloud(){
+  const ref=FB.doc(FB.db,"players",ACC.uid);
   const timeout=new Promise(r=>setTimeout(()=>r("timeout"),10000));
   try{
-    const got=await Promise.race([Promise.all([db.doc(base+"progress").get(),db.doc(base+"chat").get()]),timeout]);
-    if(got==="timeout"){ACC.state="err";drawAcct();return}
-    const [pg,ch]=got;let changed=false,push=false;
-    if(pg.exists){const d=pg.data()||{};
-      const before=JSON.stringify(S);S=mergeS(S,d.S);if(JSON.stringify(S)!==before)changed=true;
-      if(JSON.stringify(S)!==JSON.stringify(mergeS(d.S,{})))push=true;
-      if(Array.isArray(d.FAV)){const u=[...d.FAV,...FAV.filter(k=>!d.FAV.includes(k))];if(u.length!==FAV.length||u.some((k,i)=>k!==FAV[i]))changed=true;if(u.length!==d.FAV.length)push=true;FAV=u}
-      if(typeof d.TESTME==="boolean"&&d.TESTME!==TESTME){TESTME=d.TESTME;changed=true}
+    const snap=await Promise.race([FB.getDoc(ref),timeout]);
+    if(snap==="timeout"){ACC.state="err";drawAcct();return}
+    if(snap.exists()){const d=snap.data()||{};
+      S=mergeS(S,d.S);
+      if(Array.isArray(d.FAV))FAV=[...d.FAV,...FAV.filter(k=>!d.FAV.includes(k))];
+      if(typeof d.TESTME==="boolean")TESTME=d.TESTME;
       if(d.VPREF&&typeof d.VPREF==="object"){VPREF={...VPREF,...d.VPREF};pickVoice()}
-    } else push=true;
-    try{localStorage.setItem("cq2",JSON.stringify(S));localStorage.setItem("cq2-favs",JSON.stringify(FAV));localStorage.setItem("cq2-testme",TESTME?"1":"0");localStorage.setItem("cq2-voice",JSON.stringify(VPREF))}catch(e){}
-    let localT=0;try{localT=+(localStorage.getItem("cq2-chat-t")||0)}catch(e){}
-    if(ch.exists){const d=ch.data()||{};
-      if(Array.isArray(d.CHAT)&&(d.t||0)>=localT&&!busy){CHAT=d.CHAT.filter(m=>m&&m.role&&(m.role==="note"||m.content));changed=true;
-        try{localStorage.setItem("cq2-chat",JSON.stringify(CHAT));localStorage.setItem("cq2-chat-t",String(d.t||Date.now()))}catch(e){}}
+      let localT=0;try{localT=+(localStorage.getItem("cq2-chat-t")||0)}catch(e){}
+      if(Array.isArray(d.CHAT)&&(d.chatT||0)>=localT&&!busy){CHAT=d.CHAT.filter(m=>m&&m.role&&(m.role==="note"||m.content));try{localStorage.setItem("cq2-chat-t",String(d.chatT||Date.now()))}catch(e){}}
       else if(CHAT.length)PEND.c=true;
     } else if(CHAT.length)PEND.c=true;
-    ACC.state="on";if(push)PEND.p=true;
-    if(changed)rerender();
-    drawAcct();
-    if(PEND.p||PEND.c)cloudSoon();
+    storeLocal();ACC.state="on";PEND.p=true;rerender();drawAcct();cloudSoon();
   }catch(e){ACC.state="err";drawAcct()}
 }
+function wipeLocal(){ // after sign-out, the next person on this device starts fresh
+  ["cq2","cq2-favs","cq2-testme","cq2-voice","cq2-chat","cq2-chat-t","cq2-guest"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  S={};FAV=[];CHAT=[];TESTME=true;VPREF={name:"",rate:.9};
+}
+
+/* ---------- the sign-in screen ---------- */
+let GMODE="create";
+const ERR={"auth/invalid-email":"That email address doesn't look right. Check for typos.",
+  "auth/missing-email":"Type your email address.",
+  "auth/email-already-in-use":"This email already has an account. Tap Sign in instead.",
+  "auth/weak-password":"Make your password at least 8 characters.",
+  "auth/missing-password":"Type your password.",
+  "auth/invalid-credential":"The email or password is wrong. Try again, or reset your password.",
+  "auth/wrong-password":"The email or password is wrong. Try again, or reset your password.",
+  "auth/user-not-found":"The email or password is wrong. Try again, or reset your password.",
+  "auth/too-many-requests":"Too many tries. Wait a few minutes, then try again.",
+  "auth/network-request-failed":"No internet connection. Check it and try again."};
+function gateMode(m){
+  GMODE=m;
+  $("gTabCreate").setAttribute("aria-selected",m==="create");$("gTabSign").setAttribute("aria-selected",m==="sign");
+  $("gGo").textContent=m==="create"?"Create my account":"Sign in";
+  $("gForgot").hidden=m!=="sign";
+  $("gPass").setAttribute("autocomplete",m==="create"?"new-password":"current-password");
+  $("gHint").hidden=m!=="create";
+  gMsg("");
+}
+function gMsg(t,ok){const e=$("gMsg");e.textContent=t;e.className="gmsg"+(ok?" ok":"");e.hidden=!t}
+function showGate(){$("gate").hidden=false;$("fab").hidden=true;document.body.classList.add("gated");setTimeout(()=>{try{$("gEmail").focus()}catch(e){}},50)}
+function hideGate(){$("gate").hidden=true;document.body.classList.remove("gated");if(typeof SAMPLE!=="undefined"&&SAMPLE)$("fab").hidden=false}
+async function gateSubmit(e){
+  e.preventDefault();
+  if(!window.FB){gMsg("Sign-in is still loading. Wait a moment and try again.");return}
+  const email=$("gEmail").value.trim(),pass=$("gPass").value;
+  if(!email){gMsg(ERR["auth/missing-email"]);return}
+  if(!pass){gMsg(ERR["auth/missing-password"]);return}
+  if(GMODE==="create"&&pass.length<8){gMsg(ERR["auth/weak-password"]);return}
+  const btn=$("gGo");btn.disabled=true;const was=btn.textContent;btn.textContent="Please wait…";gMsg("");
+  try{
+    if(GMODE==="create")await FB.createUserWithEmailAndPassword(FB.auth,email,pass);
+    else await FB.signInWithEmailAndPassword(FB.auth,email,pass);
+    $("gPass").value="";
+  }catch(err){gMsg(ERR[err&&err.code]||"Something went wrong. Please try again.")}
+  btn.disabled=false;btn.textContent=was;
+}
+async function gateForgot(){
+  const email=$("gEmail").value.trim();
+  if(!email){gMsg("Type your email address first, then tap Forgot password.");$("gEmail").focus();return}
+  try{await FB.sendPasswordResetEmail(FB.auth,email);gMsg("If that email has an account, we've sent a reset link. Check your inbox and spam folder.",true)}
+  catch(err){gMsg(ERR[err&&err.code]||"Couldn't send the email. Please try again.")}
+}
+function startFirebase(){
+  if(!window.FB)return;
+  let first=true;
+  FB.onAuthStateChanged(FB.auth,async u=>{
+    if(u){
+      if(ACC.uid&&ACC.uid!==u.uid)wipeLocal();
+      try{localStorage.removeItem("cq2-guest")}catch(e){}
+      ACC.uid=u.uid;ACC.email=u.email||"";ACC.state="loading";hideGate();drawAcct();
+      if(!first)toast("Signed in ✓");
+      await loadCloud();
+    }else{
+      ACC.uid=null;ACC.email="";ACC.state="guest";drawAcct();
+      let guest=false;try{guest=localStorage.getItem("cq2-guest")==="1"}catch(e){}
+      if(guest)hideGate();else{gateMode("create");showGate()}
+    }
+    first=false;
+  });
+}
+window.addEventListener("fb-ready",startFirebase);
+setTimeout(()=>{if(!window.FB&&ACC.state==="loading"){ACC.state="nofb";hideGate();drawAcct()}},9000);
 /* FAVOURITES: starred cards saved in this browser, revised in their own view */
 let FAV=[];try{FAV=JSON.parse(localStorage.getItem("cq2-favs")||"[]")}catch(e){FAV=[]}
 let TESTME=true;try{TESTME=localStorage.getItem("cq2-testme")!=="0"}catch(e){}
@@ -813,7 +922,12 @@ $("sheet").addEventListener("click",e=>{
 });
 const SAMPLE_READY=(async()=>{try{SAMPLE=await window.claude?.use?.("sample")}catch(e){SAMPLE=null}})();
 SAMPLE_READY.then(()=>{if(SAMPLE)$("fab").hidden=false});
-initAccount();
+if(window.FB)startFirebase();
+$("gForm").addEventListener("submit",gateSubmit);
+$("gForgot").addEventListener("click",gateForgot);
+$("gShow").addEventListener("click",e=>{const on=$("gPass").type==="password";$("gPass").type=on?"text":"password";e.target.textContent=on?"Hide":"Show";e.target.setAttribute("aria-pressed",on)});
+document.querySelectorAll("[data-gmode]").forEach(b=>b.addEventListener("click",()=>gateMode(b.dataset.gmode)));
+$("gGuest").addEventListener("click",()=>{try{localStorage.setItem("cq2-guest","1")}catch(e){}ACC.state="guest";hideGate();drawAcct()});
 
 /* LEVEL */
 let L=0,step=0;
@@ -895,6 +1009,9 @@ document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.open!==undefined){openLevel(+t.dataset.open);return}
   if(t.hasAttribute("data-home")){home();window.scrollTo(0,0);return}
+  if(t.hasAttribute("data-signin")){gateMode("sign");showGate();return}
+  if(t.hasAttribute("data-signout")){if(!t.dataset.armed){t.dataset.armed="1";t.textContent="Sure?";setTimeout(()=>{if(t.isConnected){delete t.dataset.armed;t.textContent="Sign out"}},3000);return}
+    clearTimeout(SYNC_T);(async()=>{try{if(PEND.p||PEND.c)await flushCloud()}catch(e){}try{await FB.signOut(FB.auth)}catch(e){}wipeLocal();home();toast("Signed out")})();return}
   if(t.dataset.fav!==undefined){const inFav=!!app.querySelector("[data-fnext]");toggleFav(t.dataset.fav);
     if(inFav){REVEAL=false;renderFav()}else{const on=isFav(t.dataset.fav);t.classList.toggle("on",on);t.setAttribute("aria-pressed",on);t.setAttribute("aria-label",on?"Remove from favourites":"Add to favourites");t.querySelector("span").textContent=on?"Saved":"Save";
       if(on){t.classList.remove("pop");void t.offsetWidth;t.classList.add("pop")}}return}
@@ -928,6 +1045,23 @@ function confetti(){
 }
 
 home();
+</script>
+<script type="module">
+// Firebase web settings. These are meant to be public; the Firestore rules keep each player's data private.
+const firebaseConfig = {
+  apiKey: "AIzaSyCtmx_jkvP_pibgc2CN2Amg6dXaEDA8e0Y",
+  authDomain: "questline-b7db3.firebaseapp.com",
+  projectId: "questline-b7db3",
+  storageBucket: "questline-b7db3.firebasestorage.app",
+  messagingSenderId: "38040695717",
+  appId: "1:38040695717:web:b20a601e425271babbae4c"
+};
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+const app = initializeApp(firebaseConfig);
+window.FB = { auth: getAuth(app), db: getFirestore(app), onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, doc, getDoc, setDoc };
+window.dispatchEvent(new Event("fb-ready"));
 </script>
 </body>
 </html>
