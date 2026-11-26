@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A dyslexia-friendly learning game about AI tools, websites, apps and GitHub. Unofficial: not made by Anthropic.">
+<title>Questline</title>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: an app. Home = XP header + grid of six colour-coded level tiles. Level = one big card at a time with progress segments, read-aloud and a large Next button. */
+:root{
+  --bg:#F3F4FA; --card:#FFFFFF; --ink:#1B1D2A; --soft:#5B5F75; --line:#E2E4EE; --chip:#ECEEF6;
+  --xp:#FFB020; --good:#1FA971; --bad:#E5484D;
+  --c1:#14B8A6; --c2:#F59E0B; --c3:#F2555A; --c4:#3B82F6; --c5:#8B5CF6; --c6:#22C55E; --c7:#6366F1; --c8:#EC4899; --c9:#0EA5E9; --c10:#F97316; --c11:#0D9488; --c12:#334155; --c13:#7C3AED; --c14:#2563EB; --c15:#DB2777;
+  --f:"Lexend",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --shadow:0 10px 30px rgba(27,29,42,.08);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11131C; --card:#1B1E2B; --ink:#F1F2F8; --soft:#A6AAC0; --line:#2C3042; --chip:#252939;
+  --shadow:0 10px 30px rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11131C; --card:#1B1E2B; --ink:#F1F2F8; --soft:#A6AAC0; --line:#2C3042; --chip:#252939;
+  --shadow:0 10px 30px rgba(0,0,0,.35); color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f);font-size:19px;line-height:1.7;letter-spacing:.01em;word-spacing:.08em}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+button{font-family:var(--f);cursor:pointer}
+button:focus-visible{outline:3px solid var(--xp);outline-offset:3px}
+svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Home header */
+.top{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:24px;padding:18px;box-shadow:var(--shadow)}
+.ring{--p:0;width:76px;height:76px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--xp) calc(var(--p)*1%),var(--chip) 0)}
+.ring b{width:60px;height:60px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.top h1{margin:0;font-size:24px;line-height:1.25;font-weight:800}
+.top p{margin:2px 0 0;color:var(--soft);font-size:16px}
+.hi{margin:24px 4px 0;font-size:20px;font-weight:700}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:440px){.grid{grid-template-columns:1fr}}
+.tile{position:relative;text-align:left;border:0;border-radius:24px;padding:18px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);
+  display:grid;gap:10px;transition:transform .18s ease}
+.tile:hover{transform:translateY(-3px)}
+.tile .ico{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font-size:28px;color:#fff;background:var(--c)}
+.tile h2{margin:0;font-size:20px;line-height:1.3}
+.tile .num{position:absolute;top:16px;right:18px;font-size:14px;font-weight:700;color:var(--soft)}
+.stars{display:flex;gap:6px}
+.stars span{width:26px;height:8px;border-radius:4px;background:var(--chip)}
+.stars span.on{background:var(--c)}
+.tile.done::after{content:"✓";position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;background:var(--good);color:#fff;display:grid;place-items:center;font-size:16px;font-weight:800}
+.tile.done .num{display:none}
+.sec{margin:30px 4px 12px}
+.sec h2{margin:0;font-size:22px;line-height:1.3}
+.sec p{margin:0;color:var(--soft);font-size:16px}
+.cmds{display:grid;gap:10px}
+.cmd{display:grid;gap:4px;min-width:0}
+.cmd-l{font-size:14px;font-weight:700;color:var(--soft)}
+.cmd-r{display:flex;gap:8px;align-items:stretch;min-width:0}
+.cmd-r pre{flex:1;min-width:0;margin:0;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-all}
+.btn.sm{padding:10px 14px;font-size:15px;border-radius:14px;flex:none}
+.ctop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.fav{flex:none;border:2px solid var(--line);background:var(--card);color:var(--soft);border-radius:16px;padding:8px 14px;display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:700}
+.fav svg{font-size:22px}
+.fav.on{background:var(--xp);border-color:var(--xp);color:#2B1A00}
+.fav.on svg{fill:currentColor}
+.fav.pop{animation:pop .35s ease}
+@keyframes pop{50%{transform:scale(1.15)}}
+.unoff{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 110px max(16px,env(safe-area-inset-left,0px));font-size:14px;color:var(--soft)}
+.acct{margin-top:12px;display:flex;align-items:center;gap:12px;background:var(--card);border-radius:20px;padding:12px 14px;box-shadow:var(--shadow)}
+.ai{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--chip);color:var(--soft)}
+.ai.on{background:var(--good);color:#fff}
+.at{flex:1;min-width:0;display:grid;line-height:1.4}
+.at b{font-size:17px}
+.at span{font-size:15px;color:var(--soft)}
+.favtile{margin-top:16px;width:100%;border:0;border-radius:24px;padding:16px 18px;display:flex;align-items:center;gap:14px;text-align:left;
+  background:var(--xp);color:#2B1A00;box-shadow:var(--shadow)}
+.favtile.empty{background:var(--card);color:var(--soft);cursor:default;box-shadow:none;border:2px dashed var(--line)}
+.fico{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:rgba(255,255,255,.45)}
+.favtile:not(.empty) .fico svg{fill:currentColor}
+.favtile.empty .fico{background:var(--chip)}
+.ft{flex:1;min-width:0;display:grid}
+.ft b{font-size:20px;line-height:1.3}
+.ft span{font-size:16px}
+.fgo{flex:none;font-weight:800;font-size:17px}
+.fhead{flex:1;min-width:0;display:grid;line-height:1.3}
+.fhead b{display:flex;align-items:center;gap:6px;font-size:18px}
+.fhead b svg{fill:var(--xp);stroke:var(--xp)}
+.fhead span{font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums}
+.tm{flex:none;border:0;background:var(--chip);color:var(--ink);border-radius:999px;padding:8px 10px 8px 14px;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.tm i{width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;transition:.2s}
+.tm i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--card);transition:.2s}
+.tm.on i{background:var(--good)}
+.tm.on i::after{left:17px}
+.reveal{border:3px dashed var(--c);background:color-mix(in srgb,var(--c) 10%,var(--card));color:var(--ink);border-radius:20px;padding:26px 18px;display:grid;gap:4px;text-align:center}
+.reveal b{font-size:21px}
+.reveal span{font-size:17px;color:var(--soft)}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.badge{font-size:14px;font-weight:500;padding:6px 12px;border-radius:999px;background:var(--chip);color:var(--soft)}
+.badge.on{background:var(--xp);color:#2B1A00}
+.help{margin-top:24px;font-size:15px;color:var(--soft)}
+
+/* Level view */
+.bar{display:flex;align-items:center;gap:12px}
+.back{border:0;background:var(--card);color:var(--ink);width:48px;height:48px;border-radius:16px;font-size:22px;display:grid;place-items:center;box-shadow:var(--shadow);flex:none}
+.segs{flex:1;display:flex;gap:6px}
+.segs i{flex:1;height:10px;border-radius:5px;background:var(--chip)}
+.segs i.on{background:var(--c)}
+.pill{font-size:15px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--chip);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.card{margin-top:18px;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:28px 22px;display:grid;gap:18px;min-width:0;animation:in .28s ease}
+@keyframes in{from{opacity:.4;transform:translateX(18px)}to{opacity:1;transform:none}}
+.blob{width:96px;height:96px;border-radius:30px;display:grid;place-items:center;font-size:48px;color:#fff;background:var(--c)}
+.kicker{font-size:15px;font-weight:700;color:var(--c)}
+.card h3{margin:0;font-size:28px;line-height:1.25;font-weight:800;text-wrap:balance}
+.big{margin:0;font-size:21px;line-height:1.75;max-width:34ch}
+.big b{background:color-mix(in srgb,var(--c) 22%,transparent);padding:0 4px;border-radius:6px}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:18px;padding:16px 22px;font-size:18px;font-weight:700;display:inline-flex;align-items:center;gap:10px;background:var(--chip);color:var(--ink)}
+.btn.go{background:var(--c);color:#fff;flex:1;justify-content:center;min-width:180px}
+.btn[disabled]{opacity:.5;cursor:default}
+.nav{margin-top:16px;display:flex;gap:10px}
+
+.prompt{background:var(--chip);border-radius:18px;padding:16px;font-size:18px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;gap:12px;align-items:flex-start;background:var(--chip);border-radius:16px;padding:12px 14px;font-size:18px}
+.steps li button{flex:none;width:34px;height:34px;border-radius:10px;border:2px solid var(--c);background:transparent;color:#fff;font-weight:800;font-size:16px}
+.steps li.ok button{background:var(--c)}
+.steps li.ok span{color:var(--soft)}
+
+.opts{display:grid;gap:10px}
+.opt{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:16px 18px;font-size:19px;text-align:left;font-weight:500}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 16%,var(--card))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card));opacity:.8}
+.fb{font-size:18px;font-weight:500;min-height:1.6em}
+
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flow span{background:var(--chip);border-radius:14px;padding:8px 12px;font-size:16px;font-weight:700}
+.flow span.end{background:var(--c);color:#fff}
+.flow em{font-style:normal;color:var(--soft);font-weight:800}
+
+.win{text-align:center;justify-items:center}
+.win .blob{background:var(--xp);color:#2B1A00}
+.xpbig{font-size:44px;font-weight:800;color:var(--xp);line-height:1}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;
+  background:var(--ink);color:var(--bg);font-weight:700;font-size:18px;padding:12px 20px;border-radius:16px;transition:.25s;pointer-events:none;z-index:30}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25}
+/* Ask chat */
+.fab{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:20;
+  border:0;border-radius:22px;padding:16px 22px;font-size:18px;font-weight:800;display:flex;align-items:center;gap:10px;
+  background:var(--ink);color:var(--bg);box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.fab svg{font-size:24px}
+.wrap{padding-bottom:110px}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:22;display:flex;justify-content:center;pointer-events:none}
+.sheet-in{pointer-events:auto;width:100%;max-width:720px;height:min(78vh,640px);background:var(--card);border-radius:28px 28px 0 0;
+  box-shadow:0 -12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;min-height:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px calc(14px + env(safe-area-inset-bottom,0px));
+  animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+.sh-head{display:flex;align-items:center;gap:12px}
+.sh-head .blob-s{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;color:#fff;background:var(--c,var(--c4));flex:none}
+.sh-head h4{margin:0;font-size:20px;line-height:1.2}
+.sh-head p{margin:0;font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-head > div{flex:1;min-width:0}
+.x{border:0;background:var(--chip);color:var(--ink);width:44px;height:44px;border-radius:14px;font-size:20px;flex:none}
+.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-block:14px;min-height:0}
+.m{max-width:88%;padding:12px 16px;border-radius:20px;font-size:18px;line-height:1.65;word-break:break-word}
+.m.me{align-self:flex-end;background:var(--c,var(--c4));color:#fff;border-bottom-right-radius:6px}
+.m.bot{align-self:flex-start;background:var(--chip);border-bottom-left-radius:6px}
+.m.bot ul{margin:6px 0;padding-left:22px}
+.m.bot p{margin:0 0 6px}
+.m.bot p:last-child{margin:0}
+.m .say{margin-top:8px;border:0;background:transparent;color:var(--soft);font-size:15px;font-weight:700;display:inline-flex;gap:6px;align-items:center;padding:0}
+.m .acts{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
+.m.me .say{color:rgba(255,255,255,.85)}
+.m .say svg{font-size:18px}
+.qt{display:block;width:100%;text-align:left;border:0;border-left:4px solid currentColor;border-radius:10px;padding:6px 10px;margin-bottom:8px;font-family:var(--f);font-size:15px;line-height:1.5;background:rgba(0,0,0,.12);color:inherit}
+.qt b{display:block;font-size:13px}
+.m.bot .qt{background:var(--card)}
+.m.flash{animation:flash 1.2s ease}
+@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--xp)}100%{box-shadow:0 0 0 0 transparent}}
+.rq{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--chip);border-left:5px solid var(--c,var(--c4));border-radius:14px;padding:8px 8px 8px 12px}
+.rq-t{flex:1;min-width:0;font-size:15px;line-height:1.45}
+.rq-t b{display:block;font-size:13px;color:var(--soft)}
+.rq-t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x.sm{width:36px;height:36px;font-size:16px;border-radius:10px;background:var(--card)}
+.dlg{position:fixed;inset:0;z-index:40;background:rgba(10,12,20,.5);display:grid;place-items:center;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+.dlg-in{background:var(--card);border-radius:24px;padding:24px;max-width:480px;width:100%;display:grid;gap:12px;max-height:90vh;overflow-y:auto}
+.dlg-in h4{margin:0;font-size:22px;line-height:1.3}
+.dlg-in p{margin:0;font-size:18px}
+.dlg-in ul{margin:0;padding-left:20px;display:grid;gap:8px;font-size:17px}
+.dlg-in .btn.go{--c:var(--c4)}
+.vbtn{border:0;background:var(--chip);color:var(--ink);border-radius:16px;padding:10px 12px;display:grid;justify-items:center;gap:2px;font-size:22px;flex:none}
+.vbtn span{font-size:13px;font-weight:700}
+.back svg{font-size:22px}
+.v-head{display:flex;align-items:center;gap:10px}.v-head h4{flex:1}
+.v-sub{margin:0;font-size:17px;color:var(--soft)}
+.vlist{display:grid;gap:8px}
+.vrow{display:flex;align-items:center;gap:10px;background:var(--chip);border-radius:16px;padding:8px;border:2px solid transparent}
+.vrow.on{border-color:var(--c4)}
+.vplay{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:var(--c4);color:#fff;font-size:16px}
+.vname{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);text-align:left;display:grid;font-size:17px;font-weight:700;padding:2px 4px}
+.vname small{font-size:13px;color:var(--soft);font-weight:400}
+.vt{font-style:normal;font-size:12px;font-weight:700;background:var(--good);color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:2px}
+.vok{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c4);color:#fff;display:grid;place-items:center;font-weight:800}
+.v-rate{display:grid;gap:4px;font-size:17px}
+.v-rate input{width:100%;accent-color:var(--c4);height:32px}
+.v-more summary{cursor:pointer;font-weight:700;font-size:17px}
+.v-more ul{margin-top:8px}.v-more p{margin-top:8px;font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;white-space:nowrap}
+.chip{border:0;background:var(--chip);color:var(--ink);border-radius:999px;padding:9px 14px;font-size:16px;font-weight:500;text-align:left}
+.ask-row{display:flex;gap:8px;margin-top:10px}
+.ask-row input{flex:1;min-width:0;font-family:var(--f);font-size:18px;padding:14px 16px;border-radius:18px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.ask-row input:focus{outline:none;border-color:var(--c,var(--c4))}
+.send{border:0;border-radius:18px;padding:0 20px;font-size:18px;font-weight:800;background:var(--c,var(--c4));color:#fff}
+.send[disabled]{opacity:.5}
+.empty{color:var(--soft);font-size:17px}
+.note{align-self:center;font-size:14px;font-weight:700;color:var(--soft);background:var(--bg);border-radius:999px;padding:4px 12px;text-align:center;max-width:100%}
+.clr{border:0;background:var(--chip);color:var(--soft);height:44px;padding:0 14px;border-radius:14px;font-size:15px;font-weight:700;flex:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="wrap" id="app"></div>
+<p class="unoff">Questline is an unofficial learning game. It is not made by or linked to Anthropic.</p>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button class="fab" id="fab" type="button" hidden aria-label="Ask a question about this card"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg> Ask</button>
+<div class="dlg" id="tts" hidden><div class="dlg-in" role="dialog" aria-labelledby="ttsT">
+  <h4 id="ttsT">Read aloud is blocked here</h4>
+  <p>Your browser won't let this page talk. Your device can read it to you instead:</p>
+  <ul>
+    <li><b>iPhone or iPad:</b> Settings → Accessibility → Spoken Content → turn on <b>Speak Screen</b>. Then swipe down with two fingers.</li>
+    <li><b>Android:</b> turn on <b>Select to Speak</b> in Accessibility settings.</li>
+    <li><b>Windows:</b> press <b>Ctrl + Windows + Enter</b> for Narrator.</li>
+    <li><b>Mac:</b> select text, then press <b>Option + Esc</b>.</li>
+  </ul>
+  <button class="btn go" id="ttsOk" type="button">Got it</button>
+</div></div>
+<div class="dlg" id="voice" hidden><div class="dlg-in" role="dialog" aria-labelledby="vT">
+  <div class="v-head"><h4 id="vT">Choose a voice</h4><button class="x" id="vClose" type="button" aria-label="Close">✕</button></div>
+  <p class="v-sub">Tap <b>▶</b> to hear a voice. Tap its name to pick it. The best ones are at the top.</p>
+  <div class="vlist" id="vlist"></div>
+  <label class="v-rate" for="vRate"><span>Speed: <b id="vRateTxt"></b></span>
+    <input id="vRate" type="range" min="0.6" max="1.3" step="0.05"></label>
+  <details class="v-more"><summary>Get more natural voices</summary>
+    <ul>
+      <li><b>iPhone / iPad:</b> Settings → Accessibility → Spoken Content → Voices → English. Download a voice marked <b>Enhanced</b> or <b>Premium</b>.</li>
+      <li><b>Mac:</b> System Settings → Accessibility → Spoken Content → System Voice → Manage Voices. Download a <b>Premium</b> voice.</li>
+      <li><b>Windows:</b> open this page in <b>Microsoft Edge</b>. It has very human "Natural" voices.</li>
+      <li><b>Android:</b> Settings → Accessibility → Text-to-speech → Google → install voice data.</li>
+    </ul>
+    <p>Then reload this page.</p></details>
+</div></div>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="false" aria-labelledby="shTitle">
+    <div class="sh-head">
+      <span class="blob-s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
+      <div><h4 id="shTitle">Ask about this card</h4><p id="shCtx"></p></div>
+      <button class="clr" id="shClear" type="button" hidden>Clear</button>
+      <button class="x" id="shClose" type="button" aria-label="Close chat">✕</button>
+    </div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <div class="rq" id="rq" hidden><div class="rq-t"><b id="rqWho"></b><span id="rqTxt"></span></div><button class="x sm" id="rqX" type="button" aria-label="Cancel reply">✕</button></div>
+    <form class="ask-row" id="askForm">
+      <input id="askIn" type="text" autocomplete="off" placeholder="Type your question…" aria-label="Your question">
+      <button class="send" id="askSend" type="submit">Ask</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const P={
+ spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+ grid:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+ branch:'<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10M18 9a6 6 0 0 1-6 6H6"/>',
+ bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+ folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>',
+ refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',
+ ask:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/>',
+ walls:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',
+ brush:'<path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-3 0-4 2-4 4s-1 3-2 3c3 1 7 0 7-4"/>',
+ eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ bug:'<rect x="8" y="6" width="8" height="14" rx="4"/><path d="M12 10v10M4 10h4M16 10h4M4 16h4M16 16h4M9 4l1.5 2M15 4l-1.5 2"/>',
+ term:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
+ flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',
+ cloud:'<path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+ plug:'<path d="M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0zM12 17v5"/>',
+ doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ laptop:'<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/>',
+ phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+ at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+ map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+ undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 5 5"/>',
+ hook:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ merge:'<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M6 9a9 9 0 0 0 10 3"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ issue:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.5"/>',
+ star:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+ reply:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/>',
+ speaker:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
+ trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M10 17h4v4h-4z"/>',
+ rocket:'<path d="M12 3c4 2 6 6 5 11l-3 3h-4l-3-3c-1-5 1-9 5-11z"/><circle cx="12" cy="10" r="2"/><path d="M7 14l-3 2 2 4 3-2M17 14l3 2-2 4-3-2"/>'
+};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+
+const LEVELS=[
+{id:"basecamp",name:"Set up your space",icon:"spark",c:"--c1",badge:"Settled In",
+ cards:[
+  ["folder","Use Projects","A Project is a <b>folder for one goal</b>. Add your files and rules once. Every chat inside uses them."],
+  ["mic","Talk, don't type","Tap the <b>microphone</b> to speak to Claude. Voice mode lets you have a full spoken chat."],
+  ["bookmark","Tell Claude how you read","In Settings, add: <b>“I'm dyslexic. Short sentences. Bullet points.”</b> Claude will follow it."],
+  ["spark","Pick a model","<b>Hard task?</b> Use the strongest model. <b>Quick question?</b> Use a fast one. Switch any time."]
+ ],
+ quest:{text:"Make a Project called Learning Lab.\nAdd this to its instructions:",prompt:"I'm dyslexic. Use short sentences, bullet points and bold key words. Explain any jargon simply."},
+ q:"Where do rules go so every chat follows them?",opts:["In each message","In a Project's instructions","Nowhere"],a:1,why:"Project rules apply to every chat in it."},
+{id:"prompts",name:"Talk to Claude like a pro",icon:"chat",c:"--c2",badge:"Wordsmith",
+ cards:[
+  ["target","Say the goal","Tell Claude <b>who it's for</b> and <b>what done looks like</b>."],
+  ["copy","Show an example","Paste something you like. Say <b>“like this”</b>."],
+  ["refresh","Tweak, don't restart","Just reply <b>“shorter”</b> or <b>“funnier”</b>. Claude remembers the chat."],
+  ["ask","Let Claude ask","End with: <b>“Ask me questions first.”</b>"]
+ ],
+ quest:{text:"Send this and see the difference:",prompt:"Write 5 headlines for a sourdough bakery in Leith. For locals. Warm and cheeky. Under 8 words each."},
+ q:"Which prompt works best?",opts:["“Make it good”","One with who, goal and length","The shortest one"],a:1,why:"Clear details means fewer redos."},
+{id:"websites",name:"Build a website",icon:"globe",c:"--c3",badge:"Site Builder",
+ cards:[
+  ["walls","HTML = the walls","HTML builds the <b>structure</b>: headings, text, pictures."],
+  ["brush","CSS = the paint","CSS sets the <b>look</b>: colours, fonts, spacing."],
+  ["bolt","JavaScript = the switches","JavaScript makes things <b>do stuff</b> when you click."],
+  ["eye","See it instantly","Claude builds it as an <b>artifact</b>. You see it live and can share the link."]
+ ],
+ quest:{text:"Send this to Claude:",prompt:"Build me a simple personal website. My name, a short intro, 3 projects and contact info. Make it work on phones."},
+ q:"Which one controls colours and fonts?",opts:["HTML","CSS","JavaScript"],a:1,why:"CSS is the paint."},
+{id:"apps",name:"Make an app",icon:"grid",c:"--c4",badge:"App Maker",
+ cards:[
+  ["grid","Apps do things","An app is a <b>website that does stuff</b>. Trackers, quizzes, games."],
+  ["user","Describe the person","Say what <b>someone does</b>: “I tick a habit and see my streak.”"],
+  ["bug","Fix bugs by telling","Say <b>what you did</b>, <b>what you expected</b>, <b>what happened</b>."],
+  ["term","Level up: Claude Code","For big projects, <b>Claude Code</b> works on a whole folder of code for you."]
+ ],
+ quest:{text:"Send this to Claude:",prompt:"Build a habit tracker app. I add habits, tick them each day, and see a 7-day streak. Celebrate when I hit 7."},
+ q:"Best way to report a bug?",opts:["“It's broken”","What I did, expected, and got","Start a new chat"],a:1,why:"Those three facts find the bug fast."},
+{id:"github",name:"Learn GitHub",icon:"branch",c:"--c5",badge:"Version Keeper",
+ cards:[
+  ["flag","Git = save points","Like a video game. Each <b>commit</b> is a save point you can go back to."],
+  ["cloud","GitHub = the cloud","GitHub <b>stores your save points online</b>. Your code is safe and shareable."],
+  ["branch","Branch = practice copy","Try changes on a <b>branch</b>. Happy? Merge it back with a <b>pull request</b>."],
+  ["rocket","Free website hosting","<b>GitHub Pages</b> puts your website online for free."]
+ ],
+ flow:true,
+ quest:{steps:["Sign up free at github.com","Click New repository. Name it my-site","Click Add file → Upload. Add your index.html","Go to Settings → Pages. Pick main. Save","Wait 1 minute. Open your link!"],tip:"Stuck? Tell Claude which step and what you see."},
+ q:"What is a commit?",opts:["Deleting files","A save point","Buying a domain"],a:1,why:"A commit is a save point."},
+{id:"power",name:"Pro power-ups",icon:"bolt",c:"--c6",badge:"Summit Master",
+ cards:[
+  ["search","Research mode","Claude searches <b>lots of websites</b> and gives you one report with sources."],
+  ["plug","Connectors","Link <b>Google Drive, Gmail or Calendar</b> so Claude can use your stuff."],
+  ["doc","Docs and slides","Ask for a <b>document or slide deck</b>. Edit it, then download it."],
+  ["clock","Scheduled tasks","Ask Claude to do jobs <b>on a schedule</b>, like a Monday news summary."]
+ ],
+ quest:{text:"Try this one:",prompt:"Make me a one-page cheat sheet of everything in this questline. Use big headings and short bullets."},
+ q:"Which lets Claude read your Google Drive?",opts:["A connector","Dark mode","GitHub Pages"],a:0,why:"Connectors link your apps."},
+{id:"gh1",track:"gh",name:"GitHub: your first repo",icon:"folder",c:"--c12",badge:"Repo Keeper",
+ cards:[
+  ["folder","Repo = project box","A <b>repository</b> (repo) holds <b>all your project's files</b>, plus their whole history."],
+  ["doc","README = front page","<b>README.md</b> is the first thing people see. Say <b>what it is</b> and <b>how to use it</b>."],
+  ["brush","Edit in the browser","Open a file. Tap the <b>pencil</b>. Make your change. Then tap <b>Commit changes</b>."],
+  ["flag","Good commit messages","Say <b>what changed</b>, short and clear. Good: <b>“Add contact form”</b>. Bad: <b>“stuff”</b>."],
+  ["clock","See the history","Tap <b>History</b> to see <b>every save point</b>. Tap one to see exactly what changed."],
+  ["lock","Public or private","<b>Public</b>: anyone can see it. <b>Private</b>: only you and people you invite. Free accounts get both."]
+ ],
+ quest:{title:"Make your first edit",steps:["Open your my-site repo on github.com","Open README.md and tap the pencil","Add one line saying what your site is about","Write the message: Update README","Tap Commit changes. Then open History to see it"],tip:"Stuck? Tap Ask and say what you can see."},
+ q:"Which is the best commit message?",opts:["stuff","Fix typo on contact page","asdf"],a:1,why:"It says exactly what changed."},
+{id:"gh2",track:"gh",name:"GitHub: branches and PRs",icon:"merge",c:"--c13",badge:"Branch Boss",
+ cards:[
+  ["branch","Main = the real thing","The <b>main</b> branch is your finished, working version. Keep it safe."],
+  ["copy","Branch = safe copy","Make a <b>branch</b> to try an idea. Main <b>doesn't change</b> until you're ready."],
+  ["chat","Pull request = “please check”","A <b>pull request</b> (PR) asks to add your branch into main. People can <b>comment</b> first."],
+  ["merge","Merge = add it in","Happy with the PR? Tap <b>Merge pull request</b>. Your changes join main."],
+  ["bug","Merge conflicts","Two changes to <b>the same line</b>? GitHub asks you to <b>pick which to keep</b>. Claude can help you fix it."]
+ ],
+ flow:{title:"The branch loop",steps:["Make a branch","Change files","Open a PR","Check it","Merge into main"]},
+ quest:{title:"Your first pull request",steps:["In my-site, tap the branch button (it says main)","Type new-colours. Tap Create branch","Edit a file on that branch. Commit it","Tap Compare & pull request. Then Create pull request","Read the changes. Tap Merge pull request"],tip:"Your live site updates after you merge."},
+ q:"What does a pull request do?",opts:["Deletes a branch","Asks to add your changes into main","Downloads your code"],a:1,why:"A PR asks to merge a branch into main."},
+{id:"gh3",track:"gh",name:"GitHub: on your computer",icon:"laptop",c:"--c14",badge:"Git Pilot",
+ cards:[
+  ["laptop","GitHub Desktop","<b>No commands needed.</b> GitHub Desktop is a free app with buttons for everything. Get it at <b>desktop.github.com</b>."],
+  ["cloud","Clone = download it","<b>Clone</b> copies a repo onto your computer, with all its history.",[["Clone","git clone https://github.com/YOUR-NAME/my-site.git"]]],
+  ["eye","Status = what changed?","Shows which files you changed <b>since your last save point</b>.",[["Check","git status"]]],
+  ["flag","Add, then commit","<b>Add</b> picks the files. <b>Commit</b> saves them with a message.",[["Pick all files","git add ."],["Make a save point","git commit -m \"Add contact form\""]]],
+  ["rocket","Push and pull","<b>Push</b> sends your saves up to GitHub. <b>Pull</b> brings new changes down.",[["Send up","git push"],["Bring down","git pull"]]],
+  ["refresh","The golden rule","<b>Pull before you start.</b> Push when you finish. This stops most conflicts."]
+ ],
+ quest:{text:"Ask Claude to be your Git coach:",prompt:"Be my Git coach. My project my-site is on GitHub. Walk me through cloning it, making a change, committing and pushing. One step at a time. Wait for me to say done before the next step."},
+ q:"Which command sends your commits up to GitHub?",opts:["git pull","git push","git status"],a:1,why:"Push sends up. Pull brings down."},
+{id:"gh4",track:"gh",name:"GitHub: teamwork and robots",icon:"users",c:"--c15",badge:"GitHub Pro",
+ cards:[
+  ["issue","Issues = to-do list","<b>Issues</b> track bugs and ideas. Each one gets a number, like <b>#12</b>."],
+  ["copy","Fork = your own copy","A <b>fork</b> copies <b>someone else's</b> repo to your account. Change it freely."],
+  ["bolt","Actions = robots","<b>GitHub Actions</b> run jobs for you, like <b>testing your code</b> every time you push."],
+  ["spark","Claude on GitHub","In Claude Code, type <b>/install-github-app</b>. Then write <b>@claude</b> in an issue or PR to ask for help.",[["Set it up in Claude Code","/install-github-app"]]],
+  ["lock","Never share secrets","<b>Never</b> put passwords or keys in a repo. List secret files in <b>.gitignore</b>. Use GitHub <b>Secrets</b> instead."],
+  ["user","Show your work","<b>Pin</b> your best repos on your GitHub profile. It works like a <b>coding CV</b>."]
+ ],
+ quest:{title:"Plan work with an issue",steps:["In my-site, open the Issues tab","Tap New issue. Title: Add an About page","Write 2 lines about what you want","Tap Create. Remember its number","In Claude Code, ask: fix issue #1 in my-site"],tip:"When the PR says Fixes #1, the issue closes itself on merge."},
+ q:"Where should passwords and API keys go?",opts:["In README.md","In GitHub Secrets, never in the code","In a commit message"],a:1,why:"Code is easy to copy. Secrets stay hidden."},
+{id:"cc1",track:"code",name:"Claude Code: first steps",icon:"term",c:"--c7",badge:"Code Starter",
+ cards:[
+  ["term","What Claude Code is","Claude Code <b>builds and fixes real projects</b>. It reads your files, runs them and changes them. <b>Pro includes it.</b>"],
+  ["laptop","No terminal? Use the app","The <b>Claude desktop app</b> has Claude Code built in. You don't need to type any commands."],
+  ["phone","Or use the web","Go to <b>claude.ai/code</b>, or the <b>Code tab</b> in the Claude phone app. It works on your GitHub projects in the cloud."],
+  ["term","The terminal way","Paste the command for your computer into a terminal. Then type <b>claude</b> to start and sign in.",
+   [["Mac or Linux","curl -fsSL https://claude.ai/install.sh | bash"],["Windows (PowerShell)","irm https://claude.ai/install.ps1 | iex"],["Start it","claude"]]]
+ ],
+ quest:{title:"Your first Claude Code job",steps:["Go to claude.ai/code, or the Code tab in the app","Connect GitHub when it asks","Pick your my-site project","Ask: Add a dark mode button to my site","Look at the changes. Then make a pull request"],tip:"Stuck? Tap Ask and say which step you're on."},
+ q:"Which plans include Claude Code?",opts:["Only the free plan","Pro and higher","None, you buy it separately"],a:1,why:"Pro, Max, Team and Enterprise include it."},
+{id:"cc2",track:"code",name:"Claude Code: pro moves",icon:"map",c:"--c8",badge:"Code Pro",
+ cards:[
+  ["map","Plan before building","Press <b>Shift + Tab</b> until you see <b>plan mode</b>. Claude reads and plans, but <b>changes nothing</b> yet."],
+  ["check","Give it a test","Tell Claude <b>how to check</b> its work: “run the tests” or “take a screenshot and compare”. It keeps fixing until it passes."],
+  ["at","Point at files","Type <b>@</b> then a file name. Claude reads that exact file. You can paste <b>screenshots</b> too."],
+  ["undo","Undo anything","Press <b>Esc</b> to stop. Press <b>Esc twice</b>, or type <b>/rewind</b>, to go back to an earlier point.",[["Rewind","/rewind"]]],
+  ["refresh","Fresh start","Type <b>/clear</b> between different jobs. Corrected it twice already? <b>Clear and ask better.</b>",[["Clear","/clear"]]]
+ ],
+ quest:{text:"Turn on plan mode (Shift + Tab). Then send:",prompt:"I want to add a contact form to my site. Read the project first. Then make a plan: which files change, and how we'll test it works. Don't change anything yet."},
+ q:"What does plan mode do?",opts:["Deletes your code","Plans without changing files","Publishes your site"],a:1,why:"Plan mode reads and plans. Nothing changes until you say go."},
+{id:"cc3",track:"code",name:"Claude Code: expert kit",icon:"shield",c:"--c9",badge:"Code Expert",
+ cards:[
+  ["doc","CLAUDE.md = house rules","A file Claude reads <b>at the start of every session</b>. Type <b>/init</b> to make one. Keep it short.",[["Make one","/init"]]],
+  ["spark","Skills = saved recipes","A skill is a <b>how-to file</b> in the <b>.claude/skills</b> folder. Run it any time by typing <b>/</b> and its name."],
+  ["users","Subagents = helpers","Say <b>“use a subagent to…”</b>. A helper researches on its own, so your main chat stays tidy."],
+  ["hook","Hooks = always rules","A hook <b>runs every time</b>, no exceptions. Ask: “Write a hook that runs the tests after every edit.”"],
+  ["plug","MCP = plug in tools","Connect tools like <b>Notion or Figma</b> to Claude Code with one command.",[["Example: Notion","claude mcp add --transport http notion https://mcp.notion.com/mcp"]]],
+  ["shield","Get a second opinion","Type <b>/code-review</b>. A fresh helper checks your changes for bugs.",[["Review","/code-review"]]]
+ ],
+ quest:{text:"In Claude Code, send:",prompt:"Look at my project and write a short CLAUDE.md. Include how to run it, how to test it, and this rule: explain every change in short, simple bullet points."},
+ q:"Which one runs every time, no exceptions?",opts:["A hook","CLAUDE.md","A subagent"],a:0,why:"CLAUDE.md is advice. A hook always runs."},
+{id:"con1",track:"conn",name:"Connectors: link your apps",icon:"plug",c:"--c10",badge:"App Linker",
+ cards:[
+  ["plug","What connectors do","They let Claude <b>use your apps</b>: Gmail, Calendar, Drive, Notion and lots more."],
+  ["grid","Find them","In a chat, tap <b>+</b> then <b>Connectors</b>. Or go to <b>Customize → Connectors</b>."],
+  ["bolt","Turn on per chat","In each chat, <b>switch on only the apps you need</b>. Claude can also suggest one when it fits."],
+  ["mail","Gmail","Claude can <b>search, read and draft</b> emails. It <b>asks you first</b> before sending anything."],
+  ["clock","Calendar","Claude can see your events, <b>find free time</b> and set up meetings."],
+  ["folder","Drive","Claude can <b>find and read</b> your Docs, Sheets, Slides and PDFs."]
+ ],
+ quest:{title:"Connect your calendar",steps:["Open a new chat","Tap + then Connectors. Turn on Google Calendar","Sign in to Google","Ask: What's on my calendar this week? Find me 3 free hours to practise coding"],tip:"You can switch it off again any time."},
+ q:"What does Claude do before sending an email?",opts:["Sends it straight away","Asks you first","Deletes it"],a:1,why:"Claude asks before sending, sharing or deleting."},
+{id:"con2",track:"conn",name:"Connectors: expert controls",icon:"shield",c:"--c11",badge:"Connector Pro",
+ cards:[
+  ["shield","Set permissions","Go to <b>Customize → Connectors</b>. Pick one. Open <b>Tool permissions</b>."],
+  ["check","Three choices","Each tool can be <b>Always allow</b>, <b>Needs approval</b> or <b>Blocked</b>."],
+  ["hook","Mix apps together","Ask across apps: “Find the email from my tutor and <b>add the deadline to my calendar</b>.”"],
+  ["grid","Lots of connectors?","Using <b>10 or more</b>? Switch tool access to <b>On demand</b> so Claude stays quick."],
+  ["term","Build your own","Advanced: add a <b>custom connector</b> using a remote MCP server link. <b>Only connect ones you trust.</b>"],
+  ["eye","Your data, your rules","Claude only sees <b>what your account can see</b>. Disconnect any time in Customize → Connectors."]
+ ],
+ quest:{text:"Turn on Gmail and Calendar, then send:",prompt:"Look at my calendar this week and my recent emails. Make me a simple plan for the week in short bullet points. Put the 3 most important things first."},
+ q:"Where do you choose what a connector is allowed to do?",opts:["Tool permissions","Dark mode","The model picker"],a:0,why:"Tool permissions set Always allow, Needs approval or Blocked."}
+];
+const XP={read:20,quest:40,quiz:40};
+const RANKS=[[0,"Newbie"],[100,"Explorer"],[250,"Builder"],[450,"Creator"],[700,"Pro"],[1000,"Expert"],[1300,"Master"],[1500,"Legend"]];
+
+let S={};try{S=JSON.parse(localStorage.getItem("cq2")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("cq2",JSON.stringify(S))}catch(e){}cloudSoon("p")};
+const st=id=>S[id]||(S[id]={});
+const total=()=>LEVELS.reduce((t,l)=>{const s=S[l.id]||{};return t+(s.read?XP.read:0)+(s.quest?XP.quest:0)+(s.quiz?XP.quiz:0)},0);
+const rankOf=x=>RANKS.filter(r=>x>=r[0]).pop()[1];
+const nextRank=x=>RANKS.find(r=>r[0]>x);
+const done=l=>{const s=S[l.id]||{};return s.read&&s.quest&&s.quiz};
+const app=document.getElementById("app");
+const toast=t=>{const e=document.getElementById("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),1800)};
+const strip=h=>h.replace(/<[^>]+>/g,"");
+
+/* Read aloud: speaks sentence by sentence (long text can cut out otherwise), shows Stop while talking,
+   and explains other options if this browser blocks speech. */
+const TTS={btn:null,label:"",on:false,started:false,voice:null};
+let VPREF={name:"",rate:.9};try{VPREF={...VPREF,...JSON.parse(localStorage.getItem("cq2-voice")||"{}")}}catch(e){}
+const saveV=()=>{try{localStorage.setItem("cq2-voice",JSON.stringify(VPREF))}catch(e){}cloudSoon("p")};
+function vScore(x){let n=0;const nm=x.name;
+  if(/natural|neural/i.test(nm))n+=50; if(/premium/i.test(nm))n+=45; if(/enhanced/i.test(nm))n+=35;
+  if(/online/i.test(nm))n+=25; if(/google/i.test(nm))n+=20; if(/siri/i.test(nm))n+=30;
+  if(/en-GB/i.test(x.lang))n+=8; if(/compact|espeak/i.test(nm))n-=30; return n}
+function englishVoices(){try{return speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang)).sort((a,b)=>vScore(b)-vScore(a))}catch(e){return[]}}
+function pickVoice(){const v=englishVoices();TTS.voice=v.find(x=>x.name===VPREF.name)||v[0]||null;const d=document.getElementById("voice");if(d&&!d.hidden)drawVoices()}
+try{if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}}catch(e){}
+function ttsReset(){if(TTS.btn&&TTS.btn.isConnected)TTS.btn.innerHTML=TTS.label;TTS.btn=null;TTS.on=false}
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}ttsReset()}
+function speak(t,btn){
+  if(TTS.on&&btn&&TTS.btn===btn){stopSpeak();return}
+  stopSpeak();
+  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){ttsHelp();return}
+  const parts=(t.replace(/\s+/g," ").match(/[^.!?]+[.!?]*/g)||[t]).map(x=>x.trim()).filter(Boolean);
+  if(btn){TTS.btn=btn;TTS.label=btn.innerHTML;btn.innerHTML=`${ic("stop")} Stop`}
+  TTS.on=true;TTS.started=false;
+  setTimeout(()=>{ // a short gap after cancel() stops some browsers from dropping the new speech
+    try{
+      speechSynthesis.resume();
+      parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);u.rate=VPREF.rate;u.lang=TTS.voice?TTS.voice.lang:"en-GB";if(TTS.voice)u.voice=TTS.voice;
+        u.onstart=()=>{TTS.started=true};
+        if(i===parts.length-1){u.onend=ttsReset;u.onerror=ttsReset}
+        speechSynthesis.speak(u)});
+    }catch(e){ttsReset();ttsHelp();return}
+    setTimeout(()=>{if(TTS.on&&!TTS.started&&!speechSynthesis.speaking){stopSpeak();ttsHelp()}},2500);
+  },80);
+}
+function drawVoices(){
+  const v=englishVoices(),box=$("vlist");
+  $("vRate").value=VPREF.rate;$("vRateTxt").textContent=VPREF.rate<.85?"Slow":VPREF.rate>1.05?"Fast":"Normal";
+  if(!v.length){box.innerHTML=`<p class="v-sub">No voices found yet. Wait a second, or see "Get more natural voices" below.</p>`;return}
+  const cur=TTS.voice&&TTS.voice.name;
+  box.innerHTML=v.slice(0,14).map((x,i)=>{const nice=x.name.replace(/Microsoft |Google |\(.*?\)| - English.*$/g,"").trim()||x.name;
+    const tag=vScore(x)>=35?`<em class="vt">Natural</em>`:"";
+    return `<div class="vrow ${x.name===cur?"on":""}"><button class="vplay" type="button" data-vtest="${i}" aria-label="Play ${esc(nice)}">▶</button>
+      <button class="vname" type="button" data-vpick="${i}"><span>${esc(nice)} ${tag}</span><small>${esc(x.lang)}</small></button>${x.name===cur?`<span class="vok">✓</span>`:""}</div>`}).join("");
+}
+function openVoice(){pickVoice();$("voice").hidden=false;drawVoices()}
+function testVoice(x){stopSpeak();try{const u=new SpeechSynthesisUtterance("Hi! I'll read your cards out loud. Is this voice easy to listen to?");u.voice=x;u.lang=x.lang;u.rate=VPREF.rate;speechSynthesis.speak(u)}catch(e){ttsHelp()}}
+function ttsHelp(){$("tts").hidden=false;$("ttsOk").focus()}
+
+/* HOME */
+/* ACCOUNT SYNC: progress, favourites, settings and chat saved privately under the viewer's own
+   Claude account (data/users/<id>/...). Local storage stays as an offline copy. */
+const ACC={state:"loading",name:"",db:null,uid:null,saving:false,err:""};
+let PEND={p:false,c:false},SYNC_T=null,WRITING=false;
+function acctHTML(){
+  const n=ACC.name?esc(ACC.name.split(" ")[0]):"";
+  if(ACC.state==="loading")return `<span class="ai">${ic("cloud")}</span><span class="at"><b>Connecting to your account…</b></span>`;
+  if(ACC.state==="on")return `<span class="ai on">${ic("cloud")}</span><span class="at"><b>${n?`Signed in as ${n}`:"Signed in"}</b><span id="acctSt">${ACC.saving?"Saving…":"✓ Progress, favourites and chats saved to your account"}</span></span>`;
+  if(ACC.state==="ro")return `<span class="ai off">${ic("cloud")}</span><span class="at"><b>Saved on this device only</b><span>Your account can view this page but not save to it.</span></span>`;
+  if(ACC.state==="err")return `<span class="ai off">${ic("cloud")}</span><span class="at"><b>Couldn't reach your account</b><span>Saved on this device for now. It will try again next time.</span></span>`;
+  return `<span class="ai off">${ic("cloud")}</span><span class="at"><b>Saved on this device</b><span>Sign-in to save on every device is coming soon.</span></span>`;
+}
+function drawAcct(){const a=document.getElementById("acct");if(a)a.innerHTML=acctHTML()}
+function cloudSoon(k){
+  if(k)PEND[k]=true;
+  if(ACC.state!=="on")return;
+  ACC.saving=true;const st=document.getElementById("acctSt");if(st)st.textContent="Saving…";
+  clearTimeout(SYNC_T);SYNC_T=setTimeout(flushCloud,1200);
+}
+const progBody=()=>({S,FAV,TESTME,VPREF,t:Date.now()});
+function mergeS(a,b){const o=JSON.parse(JSON.stringify(a||{}));
+  Object.entries(b||{}).forEach(([k,v])=>{
+    if(!v||typeof v!=="object"){if(v!==undefined&&o[k]===undefined)o[k]=v;return}
+    const t=o[k]||(o[k]={});["read","quest","quiz"].forEach(f=>{if(v[f])t[f]=true});
+    if(Array.isArray(v.qs)){t.qs=t.qs||[];v.qs.forEach((x,i)=>{if(x)t.qs[i]=true})}});
+  return o}
+async function flushCloud(){
+  if(ACC.state!=="on")return;
+  if(WRITING){clearTimeout(SYNC_T);SYNC_T=setTimeout(flushCloud,800);return}
+  WRITING=true;const base="data/users/"+ACC.uid+"/";
+  try{
+    if(PEND.p){PEND.p=false;
+      // keep progress from other devices: earned XP is never lost
+      try{const cur=await ACC.db.doc(base+"progress").get();if(cur.exists){const d=cur.data()||{};S=mergeS(S,d.S);try{localStorage.setItem("cq2",JSON.stringify(S))}catch(e){}}}catch(e){}
+      await ACC.db.doc(base+"progress").set(JSON.parse(JSON.stringify(progBody())));}
+    if(PEND.c&&!busy){PEND.c=false;
+      await ACC.db.doc(base+"chat").set({CHAT:CHAT.filter(m=>!m.live).slice(-80),t:Date.now()});}
+    ACC.saving=PEND.p||PEND.c;
+  }catch(e){
+    const code=e&&e.code;
+    if(code==="invalid_argument"&&!ACC.wrote){ACC.state="ro"}
+    else if(code==="revoked"||code==="not_granted"){ACC.state="off"}
+    else{PEND.p=PEND.p||true;ACC.saving=false;ACC.err=code||"x";setTimeout(()=>cloudSoon(),5000)}
+  }
+  ACC.wrote=ACC.wrote||ACC.state==="on";WRITING=false;drawAcct();
+  if(PEND.p||PEND.c)cloudSoon();
+}
+function rerender(){
+  if(app.querySelector(".top"))home();
+  else if(app.querySelector("[data-fnext]"))renderFav();
+  else if(app.querySelector(".segs"))render();
+  if(!$("sheet").hidden)drawChat();
+}
+async function initAccount(){
+  let db=null,user=null,uid=null;
+  try{[db,user]=await Promise.all([window.claude?.use?.("db"),window.claude?.use?.("user")])}catch(e){}
+  if(db&&user){try{uid=await user.id()}catch(e){}}
+  if(!db||!uid){ACC.state="off";drawAcct();return}
+  ACC.db=db;ACC.uid=uid;
+  try{const me=await user.me();ACC.name=(me&&me.name)||""}catch(e){}
+  const base="data/users/"+uid+"/";
+  const timeout=new Promise(r=>setTimeout(()=>r("timeout"),10000));
+  try{
+    const got=await Promise.race([Promise.all([db.doc(base+"progress").get(),db.doc(base+"chat").get()]),timeout]);
+    if(got==="timeout"){ACC.state="err";drawAcct();return}
+    const [pg,ch]=got;let changed=false,push=false;
+    if(pg.exists){const d=pg.data()||{};
+      const before=JSON.stringify(S);S=mergeS(S,d.S);if(JSON.stringify(S)!==before)changed=true;
+      if(JSON.stringify(S)!==JSON.stringify(mergeS(d.S,{})))push=true;
+      if(Array.isArray(d.FAV)){const u=[...d.FAV,...FAV.filter(k=>!d.FAV.includes(k))];if(u.length!==FAV.length||u.some((k,i)=>k!==FAV[i]))changed=true;if(u.length!==d.FAV.length)push=true;FAV=u}
+      if(typeof d.TESTME==="boolean"&&d.TESTME!==TESTME){TESTME=d.TESTME;changed=true}
+      if(d.VPREF&&typeof d.VPREF==="object"){VPREF={...VPREF,...d.VPREF};pickVoice()}
+    } else push=true;
+    try{localStorage.setItem("cq2",JSON.stringify(S));localStorage.setItem("cq2-favs",JSON.stringify(FAV));localStorage.setItem("cq2-testme",TESTME?"1":"0");localStorage.setItem("cq2-voice",JSON.stringify(VPREF))}catch(e){}
+    let localT=0;try{localT=+(localStorage.getItem("cq2-chat-t")||0)}catch(e){}
+    if(ch.exists){const d=ch.data()||{};
+      if(Array.isArray(d.CHAT)&&(d.t||0)>=localT&&!busy){CHAT=d.CHAT.filter(m=>m&&m.role&&(m.role==="note"||m.content));changed=true;
+        try{localStorage.setItem("cq2-chat",JSON.stringify(CHAT));localStorage.setItem("cq2-chat-t",String(d.t||Date.now()))}catch(e){}}
+      else if(CHAT.length)PEND.c=true;
+    } else if(CHAT.length)PEND.c=true;
+    ACC.state="on";if(push)PEND.p=true;
+    if(changed)rerender();
+    drawAcct();
+    if(PEND.p||PEND.c)cloudSoon();
+  }catch(e){ACC.state="err";drawAcct()}
+}
+/* FAVOURITES: starred cards saved in this browser, revised in their own view */
+let FAV=[];try{FAV=JSON.parse(localStorage.getItem("cq2-favs")||"[]")}catch(e){FAV=[]}
+let TESTME=true;try{TESTME=localStorage.getItem("cq2-testme")!=="0"}catch(e){}
+const saveFav=()=>{try{localStorage.setItem("cq2-favs",JSON.stringify(FAV))}catch(e){}cloudSoon("p")};
+const favKey=(lid,ci)=>lid+":"+ci;
+const isFav=k=>FAV.includes(k);
+function favCards(){return FAV.map(k=>{const [lid,ci]=k.split(":");const li=LEVELS.findIndex(l=>l.id===lid);const l=LEVELS[li];
+  return l&&l.cards[+ci]?{k,li,ci:+ci,l,card:l.cards[+ci]}:null}).filter(Boolean)}
+function favBtn(k){const on=isFav(k);
+  return `<button class="fav ${on?"on":""}" type="button" data-fav="${k}" aria-pressed="${on}" aria-label="${on?"Remove from favourites":"Add to favourites"}">${ic("star")}<span>${on?"Saved":"Save"}</span></button>`}
+function toggleFav(k){
+  if(isFav(k)){FAV=FAV.filter(x=>x!==k);toast("Removed from favourites")}else{FAV.push(k);toast("★ Saved to favourites")}
+  saveFav();
+}
+let FI=0,REVEAL=false;
+function openFavs(i){FI=i||0;REVEAL=false;window.scrollTo(0,0);renderFav()}
+function renderFav(){
+  const list=favCards();
+  if(!list.length){home();return}
+  if(FI>=list.length)FI=list.length-1;if(FI<0)FI=0;
+  const f=list[FI],[icon,h,p,code]=f.card,hide=TESTME&&!REVEAL;
+  app.style.setProperty("--c",`var(${f.l.c})`);
+  const lvl=f.l.track?f.l.name:`Level ${f.li+1}: ${f.l.name}`;
+  app.innerHTML=`
+   <div class="bar"><button class="back" data-home aria-label="Back to home">←</button>
+     <div class="fhead"><b>${ic("star")} My favourites</b><span>${FI+1} of ${list.length}</span></div>
+     <button class="tm ${TESTME?"on":""}" type="button" data-testme aria-pressed="${TESTME}">Test me<i></i></button></div>
+   <div class="card">
+     <div class="ctop"><span class="kicker">${esc(lvl)}</span>${favBtn(f.k)}</div>
+     <span class="blob">${ic(icon)}</span>
+     <h3>${h}</h3>
+     ${hide?`<button class="reveal" type="button" data-reveal><b>Can you remember it?</b><span>Think first. Then tap to check.</span></button>`:
+       `<p class="big">${p}</p>
+       ${code?`<div class="cmds">${code.map(([lab,cmd],k)=>`<div class="cmd"><span class="cmd-l">${lab}</span><div class="cmd-r"><pre id="cb-${k}">${esc(cmd)}</pre><button class="btn sm" type="button" data-copycode="${k}">${ic("copy")} Copy</button></div></div>`).join("")}</div>`:""}`}
+     <div class="tools"><button class="btn" data-speak>${ic("speaker")} Read aloud</button><button class="btn" type="button" data-favopen="${f.li}:${f.ci}">${ic("map")} Open level</button></div>
+   </div>
+   <div class="nav"><button class="btn" data-fprev aria-label="Previous favourite">←</button><button class="btn go" data-fnext>${FI<list.length-1?"Next card":"Start again"}</button></div>`;
+  app.dataset.read=hide?h+". Can you remember it? Tap to check.":h+". "+strip(p);
+  setCtx({key:"fav:"+f.k+(hide?":h":""),level:"Favourites · "+lvl,label:h.replace(/<[^>]+>/g,""),c:f.l.c,
+    text:hide?`The learner is revising a saved card titled "${h}" and is trying to remember it. Do not reveal the card text unless asked; give hints. Hidden card text: ${strip(p)}`:h+". "+strip(p)+(code?" Commands shown: "+code.map(c=>c[0]+": "+c[1]).join(" | "):"")});
+}
+function home(){
+  stopSpeak();
+  const x=total(),n=nextRank(x);
+  const nextLv=LEVELS.find(l=>!done(l));
+  app.innerHTML=`
+  <div class="top">
+    <div class="ring" style="--p:${x/LEVELS.length}"><b>${x}</b></div>
+    <div style="flex:1;min-width:0"><h1>${rankOf(x)}</h1><p>${n?`${n[0]-x} XP to ${n[1]}`:"All levels complete!"}</p></div>
+    <button class="vbtn" type="button" data-voice aria-label="Choose read-aloud voice">${ic("speaker")}<span>Voice</span></button>
+  </div>
+  <div class="acct" id="acct">${acctHTML()}</div>
+  <button class="favtile ${FAV.length?"":"empty"}" type="button" ${FAV.length?"data-favs":"disabled"}>
+    <span class="fico">${ic("star")}</span>
+    <span class="ft"><b>My favourites${FAV.length?` · ${FAV.length}`:""}</b><span>${FAV.length?"Revise the cards you saved":"Tap Save on any card to keep it here"}</span></span>
+    ${FAV.length?`<span class="fgo">Revise →</span>`:""}
+  </button>
+  <div class="hi">${nextLv?`Next up: ${nextLv.name}`:"You finished everything. Nice!"}</div>
+  ${[["Beginner path",undefined,"Start here. Learn the basics."],["GitHub","gh","Expert track: save, share and team up on code."],["Claude Code","code","Expert track: build real projects."],["Connectors","conn","Expert track: link Claude to your apps."]].map(([title,tr,sub])=>`
+  <div class="sec"><h2>${title}</h2><p>${sub}</p></div>
+  <div class="grid">${LEVELS.map((l,i)=>{if(l.track!==tr)return"";const s=S[l.id]||{};return `
+    <button class="tile ${done(l)?"done":""}" style="--c:var(${l.c})" data-open="${i}" aria-label="${l.track?"Expert level":"Level "+(i+1)}: ${l.name}">
+      <span class="num">${l.track?"Expert":"Level "+(i+1)}</span>
+      <span class="ico">${ic(l.icon)}</span>
+      <h2>${l.name}</h2>
+      <span class="stars"><span class="${s.read?"on":""}"></span><span class="${s.quest?"on":""}"></span><span class="${s.quiz?"on":""}"></span></span>
+    </button>`}).join("")}</div>`).join("")}
+  <div class="badges">${LEVELS.map(l=>`<span class="badge ${done(l)?"on":""}">${done(l)?"★":"☆"} ${l.badge}</span>`).join("")}</div>
+  <p class="help">Each level: learn 4 cards, do 1 quest in Claude, answer 1 question. Tap the speaker on any card to hear it.</p>`;
+  setCtx({key:"home",level:"Home",label:"Level map",c:"--c4",
+    text:"The learner is on the home screen. Levels: "+LEVELS.map((l,i)=>`${i+1}. ${l.name}`).join(", ")+". They can ask what to do first or what any level covers."});
+}
+
+/* ASK CHAT — one conversation kept across every card, saved in this browser */
+let CTX=null,SAMPLE=null,busy=false;
+let CHAT=[];try{CHAT=JSON.parse(localStorage.getItem("cq2-chat")||"[]").filter(m=>m&&m.role&&(m.role==="note"||m.content))}catch(e){CHAT=[]}
+const saveChat=()=>{try{localStorage.setItem("cq2-chat",JSON.stringify(CHAT.filter(m=>!m.live).slice(-80)));localStorage.setItem("cq2-chat-t",String(Date.now()))}catch(e){}if(!busy)cloudSoon("c")};
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function md(t){
+  const lines=esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").split(/\n/);
+  let h="",inL=false;
+  lines.forEach(ln=>{const m=ln.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)/);
+    if(m){if(!inL){h+="<ul>";inL=true}h+=`<li>${m[1]}</li>`}
+    else{if(inL){h+="</ul>";inL=false}if(ln.trim())h+=`<p>${ln}</p>`}});
+  if(inL)h+="</ul>";return h;
+}
+function setCtx(c){
+  const changed=!CTX||CTX.key!==c.key;CTX=c;
+  $("sheet").querySelector(".sheet-in").style.setProperty("--c",`var(${c.c})`);
+  $("fab").style.setProperty("--c",`var(${c.c})`);
+  $("shCtx").textContent=c.level+" · "+c.label;
+  if(changed&&!$("sheet").hidden)drawChat();
+}
+function chips(){
+  const base=CTX&&CTX.key==="home"?["Where should I start?","What will I be able to build?"]:
+    CTX&&CTX.quest?["Help me do this step by step","Where do I click?","Explain it more simply"]:
+    ["Explain it more simply","Give me an example","Why does this matter?"];
+  return base.map(q=>`<button class="chip" type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join("");
+}
+function quote(m){if(m.replyTo==null||!CHAT[m.replyTo])return"";const o=CHAT[m.replyTo];
+  return `<button class="qt" type="button" data-jump="${m.replyTo}"><b>${o.role==="user"?"You":"Helper"}</b>${esc(snip(o.content,70))}</button>`}
+function drawChat(){
+  const box=$("msgs");
+  box.innerHTML=CHAT.length?CHAT.map((m,i)=>
+    m.role==="note"?`<div class="note">${esc(m.content)}</div>`:
+    m.role==="user"?`<div class="m me" id="msg-${i}">${quote(m)}<div>${esc(m.content)}</div><div class="acts"><button class="say" type="button" data-reply="${i}">${ic("reply")} Reply</button></div></div>`:
+    `<div class="m bot" id="msg-${i}"><div id="bot-${i}">${m.content?md(m.content):"Thinking…"}</div>${m.content&&!m.live?`<div class="acts"><button class="say" type="button" data-say="${i}">${ic("speaker")} Read aloud</button><button class="say" type="button" data-reply="${i}">${ic("reply")} Reply</button></div>`:""}</div>`).join("")
+    :`<p class="empty">Ask me anything about <b>${esc(CTX?CTX.label:"this card")}</b>. Or tap a question below. Your chat is saved, even when you change cards.</p>`;
+  $("chips").innerHTML=busy?"":chips();
+  $("askSend").disabled=busy;
+  $("shClear").hidden=!CHAT.length;
+  box.scrollTop=box.scrollHeight;
+}
+async function ask(q){
+  q=q.trim();if(!q||busy)return;
+  if(!SAMPLE){busy=true;drawChat();try{await SAMPLE_READY}catch(e){}busy=false;
+    if(!SAMPLE){CHAT.push({role:"assistant",content:"The helper couldn't start. Please **reload the page** and try again."});saveChat();drawChat();return}}
+  const lastNote=[...CHAT].reverse().find(m=>m.role==="note");
+  if(!lastNote||lastNote.key!==CTX.key)CHAT.push({role:"note",key:CTX.key,content:CTX.level+" · "+CTX.label});
+  const rTo=REPLY;setReply(null);
+  CHAT.push({role:"user",content:q,card:CTX.label,...(rTo!=null?{replyTo:rTo}:{})});
+  const bot={role:"assistant",content:"",live:true};CHAT.push(bot);const bi=CHAT.length-1;
+  busy=true;saveChat();drawChat();
+  const sys=`You are a friendly tutor inside a learning game about using Claude Pro, building websites and apps, and GitHub. The learner is a beginner and is dyslexic.
+Rules: answer in 2 to 5 short sentences or short bullet points. Use simple everyday words. Bold 1 to 3 key words with **double asterisks**. Explain any jargon. Use a real-life comparison when it helps. No headings, no long paragraphs, no code unless asked. If the question is off-topic, answer briefly and kindly steer back. If the current card is a quiz question, give hints but do not reveal the answer unless the learner asks for it. Earlier messages may be about other cards; use them as context.`;
+  // Build alternating turns from the recent conversation (skip notes and the empty reply)
+  let turns=CHAT.slice(0,-1).filter(m=>m.role!=="note"&&m.content).map(m=>({role:m.role,content:m.role==="user"&&m.card?`[On card "${m.card}"] ${m.content}`:m.content}));
+  turns=turns.reduce((acc,m)=>{const p=acc[acc.length-1];if(p&&p.role===m.role)p.content+="\n\n"+m.content;else acc.push({...m});return acc},[]);
+  turns=turns.slice(-20);while(turns.length&&turns[0].role!=="user")turns.shift();
+  const last=turns[turns.length-1];
+  const rq=rTo!=null&&CHAT[rTo]?`\nThe learner is replying to this earlier ${CHAT[rTo].role==="user"?"message of theirs":"answer of yours"}: "${snip(CHAT[rTo].content,400)}". Answer with that in mind.`:"";
+  last.content=`Current card: ${CTX.level}, "${CTX.label}".\nCard content: ${CTX.text}${rq}\n\nQuestion: ${q}`;
+  turns[0].content=sys+"\n\n"+turns[0].content;
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),60000);
+  try{
+    const r=await SAMPLE(turns,{modelTier:"quick",cache:false,signal:ctl.signal,
+      onText:({text})=>{bot.content=text;const el=$("bot-"+bi);if(el){el.innerHTML=md(text)||"Thinking…";$("msgs").scrollTop=1e9}}});
+    bot.content=r.text||bot.content||"Sorry, I got no answer. Please try again.";
+  }catch(e){
+    bot.content=ctl.signal.aborted&&!bot.content?"That took too long. Please **ask again**.":
+      ctl.signal.aborted?bot.content:
+      e&&e.code==="rate_limited"?"Lots of questions! Wait a moment, then try again.":
+      e&&e.code==="not_granted"?"The question helper needs permission to run. Check this page's Permissions menu.":
+      "Sorry, I couldn't answer that. Please try again.";
+  }
+  clearTimeout(timer);bot.live=false;busy=false;saveChat();cloudSoon("c");if(!$("sheet").hidden)drawChat();
+}
+let REPLY=null;
+const snip=(t,n=90)=>{t=t.replace(/\*\*/g,"").replace(/\s+/g," ").trim();return t.length>n?t.slice(0,n)+"…":t};
+function setReply(i){
+  REPLY=(i===null||!CHAT[i])?null:i;
+  $("rq").hidden=REPLY===null;
+  if(REPLY!==null){const m=CHAT[REPLY];$("rqWho").textContent=m.role==="user"?"Replying to you":"Replying to helper";$("rqTxt").textContent=snip(m.content);$("askIn").focus()}
+}
+function jumpTo(i){const el=$("msg-"+i);if(!el)return;el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")}
+let clearArmed=false;
+function clearChat(btn){
+  if(!clearArmed){clearArmed=true;btn.textContent="Sure?";setTimeout(()=>{clearArmed=false;btn.textContent="Clear"},3000);return}
+  CHAT=[];setReply(null);clearArmed=false;btn.textContent="Clear";saveChat();drawChat();toast("Chat cleared");
+}
+function openChat(){$("sheet").hidden=false;$("fab").hidden=true;drawChat();setTimeout(()=>$("askIn").focus(),50)}
+function closeChat(){$("sheet").hidden=true;if(SAMPLE)$("fab").hidden=false;stopSpeak();}
+$("fab").addEventListener("click",openChat);
+$("ttsOk").addEventListener("click",()=>{$("tts").hidden=true});
+$("vClose").addEventListener("click",()=>{$("voice").hidden=true;stopSpeak()});
+$("voice").addEventListener("click",e=>{const v=englishVoices();
+  const tb=e.target.closest("[data-vtest]");if(tb){testVoice(v[+tb.dataset.vtest]);return}
+  const pb=e.target.closest("[data-vpick]");if(pb){const x=v[+pb.dataset.vpick];VPREF.name=x.name;saveV();TTS.voice=x;drawVoices();testVoice(x);toast("Voice saved")}});
+$("vRate").addEventListener("input",e=>{VPREF.rate=+e.target.value;saveV();drawVoices()});
+$("vRate").addEventListener("change",()=>{if(TTS.voice)testVoice(TTS.voice)});
+$("shClose").addEventListener("click",closeChat);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeChat()});
+$("askForm").addEventListener("submit",e=>{e.preventDefault();const v=$("askIn").value;$("askIn").value="";ask(v)});
+$("sheet").addEventListener("click",e=>{
+  const c=e.target.closest("[data-ask]");if(c){ask(c.dataset.ask);return}
+  const s=e.target.closest("[data-say]");if(s){speak(strip(md(CHAT[+s.dataset.say].content)).replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">"),s);return}
+  const rp=e.target.closest("[data-reply]");if(rp){setReply(+rp.dataset.reply);return}
+  const jq=e.target.closest("[data-jump]");if(jq){jumpTo(+jq.dataset.jump);return}
+  if(e.target.closest("#rqX")){setReply(null);return}
+  if(e.target.closest("#shClear"))clearChat(e.target.closest("#shClear"));
+});
+const SAMPLE_READY=(async()=>{try{SAMPLE=await window.claude?.use?.("sample")}catch(e){SAMPLE=null}})();
+SAMPLE_READY.then(()=>{if(SAMPLE)$("fab").hidden=false});
+initAccount();
+
+/* LEVEL */
+let L=0,step=0;
+function steps(l){return l.cards.length+(l.flow?1:0)+3} // cards, [flow], quest, quiz, win
+function openLevel(i){L=i;step=0;window.scrollTo(0,0);render()}
+function render(){
+  const l=LEVELS[L],s=st(l.id),n=steps(l);
+  app.style.setProperty("--c",`var(${l.c})`);
+  const segs=Array.from({length:n-1},(_,k)=>`<i class="${k<=step&&step<n-1||step===n-1?"on":""}"></i>`).join("");
+  let body="",read="",ctxText="",nextLbl="Next",nextOk=true,showNav=true;
+  const cN=l.cards.length, fIdx=l.flow?cN:-1, qIdx=cN+(l.flow?1:0), zIdx=qIdx+1, wIdx=zIdx+1;
+
+  if(step<cN){
+    const [icon,h,p,code]=l.cards[step];
+    body=`<div class="ctop"><span class="blob">${ic(icon)}</span>${favBtn(favKey(l.id,step))}</div><span class="kicker">Card ${step+1} of ${cN}</span><h3>${h}</h3><p class="big">${p}</p>
+      ${code?`<div class="cmds">${code.map(([lab,cmd],k)=>`<div class="cmd"><span class="cmd-l">${lab}</span><div class="cmd-r"><pre id="cb-${k}">${esc(cmd)}</pre><button class="btn sm" type="button" data-copycode="${k}">${ic("copy")} Copy</button></div></div>`).join("")}</div>`:""}`;
+    read=h+". "+strip(p)+(code?" The command is on screen. Tap copy to use it.":"");
+    ctxText=h+". "+strip(p)+(code?" Commands shown: "+code.map(c=>c[0]+": "+c[1]).join(" | "):"");
+  } else if(step===fIdx){
+    const F=l.flow===true?{title:"From your files to a live website",steps:["Edit files","Commit","Push to GitHub","Live website"]}:l.flow;
+    body=`<span class="blob">${ic("branch")}</span><span class="kicker">How it fits together</span><h3>${F.title}</h3>
+      <div class="flow">${F.steps.map((x,k)=>`${k?"<em>→</em>":""}<span class="${k===F.steps.length-1?"end":""}">${x}</span>`).join("")}</div>`;
+    read=F.title+". "+F.steps.join(", then ")+".";
+  } else if(step===qIdx){
+    const q=l.quest;
+    if(q.steps){
+      const ok=s.qs||[];
+      body=`<span class="kicker">Quest · +${XP.quest} XP</span><h3>${q.title||"Put your site online"}</h3>
+        <ul class="steps">${q.steps.map((t,k)=>`<li class="${ok[k]?"ok":""}"><button data-tick="${k}" aria-label="Mark step ${k+1} done">${ok[k]?"✓":k+1}</button><span>${t}</span></li>`).join("")}</ul>
+        <p class="big" style="font-size:18px">${q.tip}</p>`;
+      read="Quest. "+q.steps.join(". ")+". "+q.tip;
+      nextOk=q.steps.every((_,k)=>ok[k])||s.quest;
+      nextLbl=s.quest?"Next":"Tick all steps";
+    } else {
+      body=`<span class="kicker">Quest · +${XP.quest} XP</span><h3>Your turn in Claude</h3><p class="big">${q.text.replace(/\n/g,"<br>")}</p>
+        <div class="prompt" id="pr">${q.prompt}</div>
+        <div class="tools"><button class="btn" data-copy>${ic("copy")} Copy</button></div>`;
+      read=q.text+" "+q.prompt;
+      nextLbl=s.quest?"Next":"I did it!";
+    }
+  } else if(step===zIdx){
+    body=`<span class="kicker">Quick question · +${XP.quiz} XP</span><h3>${l.q}</h3>
+      <div class="opts">${l.opts.map((o,k)=>`<button class="opt ${s.quiz&&k===l.a?"right":""}" data-opt="${k}" ${s.quiz?"disabled":""}>${o}</button>`).join("")}</div>
+      <div class="fb" id="fb">${s.quiz?"✓ "+l.why:""}</div>`;
+    read=l.q+" "+l.opts.join(". Or ");
+    nextOk=!!s.quiz; nextLbl=s.quiz?"Finish level":"Pick an answer";
+  } else {
+    const nx=LEVELS[L+1];
+    body=`<span class="blob">${ic("trophy")}</span><span class="xpbig">+100 XP</span><h3>Badge unlocked: ${l.badge}</h3>
+      <p class="big">You are now: <b>${rankOf(total())}</b></p>
+      <div class="tools" style="justify-content:center;width:100%">
+        ${nx?`<button class="btn go" data-open="${L+1}">Next level →</button>`:""}<button class="btn" data-home>Home</button></div>`;
+    read=`Level complete. Badge unlocked: ${l.badge}.`;
+    showNav=false;
+  }
+  app.innerHTML=`
+   <div class="bar"><button class="back" data-home aria-label="Back to home">←</button><div class="segs">${segs}</div><button class="back" type="button" data-voice aria-label="Choose read-aloud voice">${ic("speaker")}</button><span class="pill">${total()} XP</span></div>
+   <div class="card ${step===wIdx?"win":""}">${body}
+     ${step!==wIdx?`<div class="tools"><button class="btn" data-speak>${ic("speaker")} Read aloud</button></div>`:""}</div>
+   ${showNav?`<div class="nav">${step>0?`<button class="btn" data-prev aria-label="Previous">←</button>`:""}<button class="btn go" data-next ${nextOk?"":"disabled"}>${nextLbl}</button></div>`:""}`;
+  app.dataset.read=read;
+  setCtx({key:l.id+":"+step,level:`Level ${L+1}: ${l.name}`,label:step<cN?l.cards[step][1]:step===qIdx?"Quest":step===zIdx?"Quick question":step===fIdx?"How it fits together":"Level complete",
+    text:step===zIdx?l.q+" Options: "+l.opts.join(" / ")+" (do not reveal the answer unless asked)":(ctxText||read),c:l.c,quest:step===qIdx});
+}
+
+function award(id,key){const s=st(id);if(s[key])return false;s[key]=true;save();toast(`+${XP[key]} XP`);return true}
+
+function next(){
+  const l=LEVELS[L],cN=l.cards.length,qIdx=cN+(l.flow?1:0),zIdx=qIdx+1;
+  if(step===cN-1)award(l.id,"read");
+  if(step===qIdx)award(l.id,"quest");
+  step++;
+  if(step===zIdx+1)confetti();
+  stopSpeak();
+  render();
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.open!==undefined){openLevel(+t.dataset.open);return}
+  if(t.hasAttribute("data-home")){home();window.scrollTo(0,0);return}
+  if(t.dataset.fav!==undefined){const inFav=!!app.querySelector("[data-fnext]");toggleFav(t.dataset.fav);
+    if(inFav){REVEAL=false;renderFav()}else{const on=isFav(t.dataset.fav);t.classList.toggle("on",on);t.setAttribute("aria-pressed",on);t.setAttribute("aria-label",on?"Remove from favourites":"Add to favourites");t.querySelector("span").textContent=on?"Saved":"Save";
+      if(on){t.classList.remove("pop");void t.offsetWidth;t.classList.add("pop")}}return}
+  if(t.hasAttribute("data-favs")){openFavs(0);return}
+  if(t.hasAttribute("data-reveal")){REVEAL=true;renderFav();return}
+  if(t.hasAttribute("data-testme")){TESTME=!TESTME;try{localStorage.setItem("cq2-testme",TESTME?"1":"0")}catch(e){}cloudSoon("p");REVEAL=false;renderFav();return}
+  if(t.hasAttribute("data-fnext")){const n=favCards().length;FI=(FI+1)%n;REVEAL=false;stopSpeak();renderFav();return}
+  if(t.hasAttribute("data-fprev")){const n=favCards().length;FI=(FI-1+n)%n;REVEAL=false;stopSpeak();renderFav();return}
+  if(t.dataset.favopen!==undefined){const [li,ci]=t.dataset.favopen.split(":").map(Number);stopSpeak();L=li;step=ci;window.scrollTo(0,0);render();return}
+  if(t.hasAttribute("data-next")){next();return}
+  if(t.hasAttribute("data-prev")){step--;render();return}
+  if(t.hasAttribute("data-speak")){speak(app.dataset.read,t);return}
+  if(t.hasAttribute("data-voice")){openVoice();return}
+  if(t.hasAttribute("data-copy")){const p=document.getElementById("pr").textContent;
+    navigator.clipboard.writeText(p).then(()=>toast("Copied!")).catch(()=>{const r=document.createRange();r.selectNodeContents(document.getElementById("pr"));const g=getSelection();g.removeAllRanges();g.addRange(r);toast("Selected. Copy it now")});return}
+  if(t.dataset.copycode!==undefined){const el=document.getElementById("cb-"+t.dataset.copycode);
+    navigator.clipboard.writeText(el.textContent).then(()=>toast("Copied!")).catch(()=>{const r=document.createRange();r.selectNodeContents(el);const g=getSelection();g.removeAllRanges();g.addRange(r);toast("Selected. Copy it now")});return}
+  if(t.dataset.tick!==undefined){const s=st(LEVELS[L].id);s.qs=s.qs||[];s.qs[+t.dataset.tick]=!s.qs[+t.dataset.tick];save();render();return}
+  if(t.dataset.opt!==undefined){const l=LEVELS[L],k=+t.dataset.opt,fb=document.getElementById("fb");
+    if(k===l.a){award(l.id,"quiz");render()}else{t.classList.add("wrong");t.disabled=true;fb.textContent="Not quite. Try another one!"}}
+});
+
+/* confetti */
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const c=document.getElementById("fx"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const cols=["#14B8A6","#F59E0B","#F2555A","#3B82F6","#8B5CF6","#22C55E","#FFB020"];
+  const ps=Array.from({length:120},()=>({x:innerWidth/2,y:innerHeight/3,vx:(Math.random()-.5)*14,vy:Math.random()*-12-4,s:Math.random()*8+5,c:cols[Math.random()*7|0],r:Math.random()*6}));
+  let f=0;(function tick(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(++f<110)requestAnimationFrame(tick);else x.clearRect(0,0,c.width,c.height)})();
+}
+
+home();
+</script>
+</body>
+</html>
